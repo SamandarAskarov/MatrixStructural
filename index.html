@@ -32,7 +32,7 @@ nav a[aria-current=page]{background:var(--or);color:#fff}nav a:hover{border-colo
 </style>
 <header><div class="wrap">
   <div class="brand"><b>Stiffness Method Lab</b><span>Matrix Structural Analysis · Prof. Yung Seok Shin · direct stiffness method, step by step</span></div>
-  <nav><a href="#element" data-v="element">1 · Element matrix</a><a href="#assembly" data-v="assembly">2 · Assembly &amp; solve</a><a href="#check" data-v="check">3 · Hand calc vs MIDAS</a></nav>
+  <nav><a href="#element" data-v="element">1 · Element matrix</a><a href="#assembly" data-v="assembly">2 · Assembly &amp; solve</a><a href="#check" data-v="check">3 · Hand calc vs MIDAS</a><a href="#guide" data-v="guide">How to use</a></nav>
 </div></header>
 
 <style>
@@ -126,6 +126,41 @@ ol.mid{padding-inline-start:22px;margin:0}ol.mid li{margin-bottom:10px}ol.mid b{
       <p class="note">Menu names can differ slightly between MIDAS Gen versions. Leave self-weight out, because the hand calculation ignores it.</p></div>
   </div>
   <div class="g3" id="ctab"></div>
+</section>
+<style>
+.gd{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+.gd ol{padding-inline-start:22px;margin:0}.gd li{margin-bottom:8px}
+.gd h3 a{color:inherit}.gd h3 span{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--or);color:#fff;font-size:15px;margin-inline-end:8px}
+.tip{margin-top:20px}.tip b{color:var(--or)}
+</style>
+<section class="view" id="v-guide">
+  <h2>How to use this lab</h2>
+  <p class="lead">Work through the three tabs in order: one element first, then the whole structure, then compare your answer with MIDAS. You don't need to install anything or create an account. Everything runs in the browser.</p>
+  <div class="gd">
+    <div class="pan"><h3><span>1</span><a href="#element">Element matrix</a></h3><ol>
+      <li>Under <b>Element type</b>, choose <b>2D truss</b> or <b>Beam</b>.</li>
+      <li>Move the <b>E, A, L, θ</b> sliders. The matrices k′, T and K below update straight away.</li>
+      <li>Try θ = 0°, 45° and 90° to see how the c², cs and s² terms change.</li>
+      <li>Truss: use <b>u₂, v₂</b> to push node 2. The readout shows the axial force and whether the member is in tension or compression.</li>
+      <li>Beam: raise the tip load <b>P</b>. The deflection from the matrix should equal PL³/3EI.</li></ol></div>
+    <div class="pan"><h3><span>2</span><a href="#assembly">Assembly &amp; solve</a></h3><ol>
+      <li>Pick an <b>Example model</b>, or type in your own truss.</li>
+      <li><b>Nodes:</b> enter x and y in metres, a support type, and loads Fx and Fy in kN. y points up, so a downward load is negative.</li>
+      <li><b>Elements:</b> enter the two nodes each member connects (i, j), E in GPa and A in cm².</li>
+      <li>Press <b>Next step →</b>. Each press adds one element into the global [K], and its cells are outlined in that member's colour.</li>
+      <li>Keep going: the supports strike out restrained rows and columns, and the last step solves for displacements and member forces.</li>
+      <li><b>Jump to solution</b> skips to the answer. <b>Start over</b> goes back to the empty matrix.</li></ol></div>
+    <div class="pan"><h3><span>3</span><a href="#check">Hand calc vs MIDAS</a></h3><ol>
+      <li>This tab uses the model from tab 2. The dashed shape is the deformed truss. Use the slider to exaggerate it.</li>
+      <li>Follow the <b>Build it in MIDAS Gen</b> steps. The node coordinates, supports and loads are filled in from your model.</li>
+      <li>Run the analysis in MIDAS. Type its displacements, reactions and truss forces into the orange <b>MIDAS</b> column.</li>
+      <li>A green <b>✓</b> means the two results are less than 1% apart. A larger difference usually points to a wrong support, a wrong sign on a load, the wrong units, or self-weight left switched on.</li></ol></div>
+  </div>
+  <div class="pan tip"><h3>Good to know</h3><ol>
+    <li><b>Units:</b> kN and m throughout. Displacements are shown in mm, and the stiffness matrices are scaled ×10³ kN/m.</li>
+    <li><b>Signs:</b> a positive member force is tension. A positive reaction acts in the +x or +y direction.</li>
+    <li><b>“Structure is unstable”</b> means K<sub>ff</sub> cannot be solved. Add a support or a member so the truss cannot move freely.</li>
+    <li>The coordinate y in this lab is the Z axis in MIDAS (X-Z plane).</li></ol></div>
 </section>
 </main>
 
@@ -318,7 +353,7 @@ function diff(inp){const key=inp.id.slice(2),c=$('d-'+key),h=+c.dataset.h,v=inp.
  const ok=Math.abs(h)>1e-6?Math.abs(d)<1:Math.abs(d)<1e-3;c.innerHTML=`<span class="${ok?'ok':'bad'}">${ok?'✓ ':''}${Math.abs(h)>1e-6?fmt(d,2)+'%':fmt(d,2)}</span>`}
 
 /* ---------- routing + events ---------- */
-const V=['element','assembly','check'];
+const V=['element','assembly','check','guide'];
 function show(){const v=V.includes(location.hash.slice(1))?location.hash.slice(1):'element';S.view=v;
  V.forEach(x=>$('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===v)&&a.setAttribute('aria-current','page'));
  if(v==='element')drawElement();if(v==='assembly'){editor();drawAssembly()}if(v==='check')drawCheck()}
