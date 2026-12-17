@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stiffness Method Lab</title>
+<meta name="claude:search" content="An interactive teaching tool for Matrix Structural Analysis using the direct stiffness method. Users change E, A, L and angle to watch element stiffness matrices update, step through global matrix assembly for 2D trusses with colour-coded DOFs, and compare hand-calculated results with MIDAS output. Instrument-style grey, black and orange look, like an engineering calculator.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#111214,#e9eaec);--mut:light-dark(#5b5f66,#9a9fa7);--pan:light-dark(#f7f7f8,#1c1e21);--line:light-dark(#cfd2d6,#2c2f34);--or:#ff4f00;--mono:"Geist Mono",ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0 0 .4em;font-weight:700}h2{font-size:clamp(26px,4vw,36px)}h3{font-size:19px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+button,select,input{font:inherit;color:inherit}input,select{font-size:16px;background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px;width:100%}
+button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--ink);background:transparent;cursor:pointer;font-weight:500}button.pri{background:var(--ink);color:var(--bg)}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.pan{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2.4vw,24px)}.mut{color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--ink);color:var(--bg)}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between;padding-block:18px}
+.brand b{display:block;font-size:20px}.brand span{font-size:13px;opacity:.7}
+nav{display:flex;flex-wrap:wrap;gap:6px}nav a{color:inherit;text-decoration:none;padding:10px 16px;border-radius:999px;font-weight:500;font-size:15px;border:1px solid transparent}
+nav a[aria-current=page]{background:var(--or);color:#fff}nav a:hover{border-color:currentColor}
+</style>
+<header><div class="wrap">
+  <div class="brand"><b>Stiffness Method Lab</b><span>Matrix Structural Analysis · Prof. Yung Seok Shin · direct stiffness method, step by step</span></div>
+  <nav><a href="#element" data-v="element">1 · Element matrix</a><a href="#assembly" data-v="assembly">2 · Assembly &amp; solve</a><a href="#check" data-v="check">3 · Hand calc vs MIDAS</a></nav>
+</div></header>
+
+<style>
+.view{display:none;padding-block:28px 48px}.view.on{display:block}
+.lead{max-width:70ch;margin:0 0 22px;color:var(--mut)}
+.g2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){.g2{grid-template-columns:minmax(0,1fr)}}
+svg.fig{width:100%;height:auto;display:block;background:var(--pan);border:1px solid var(--line);border-radius:14px}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.ctl label{display:grid;gap:4px;font-size:14px;color:var(--mut)}.ctl label b{color:var(--ink);font-family:var(--mono);font-weight:500}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--or)}
+.mx{border-collapse:collapse;font-family:var(--mono);font-size:13.5px}.mx th{font-weight:500;color:var(--mut);padding:4px 8px;font-size:12.5px}
+.mx td{padding:6px 9px;text-align:end;border:1px solid var(--line);white-space:nowrap}
+.mxw{display:grid;gap:6px;margin-top:18px}.mxw .cap{font-size:14px}.mxw .cap code{font-family:var(--mono);color:var(--or)}
+.read{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:16px}.read div{font-size:13px;color:var(--mut)}.read b{display:block;font:500 22px var(--mono);color:var(--ink)}
+.read b.o{color:var(--or)}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+</style>
+<main class="wrap">
+<section class="view" id="v-element">
+  <h2>How one element's stiffness matrix is built</h2>
+  <p class="lead">Move a slider and every matrix updates at once. For a truss element, the global matrix is <code>K = Tᵀ k′ T</code>. Set θ to 0°, 45° and 90° to see the c², cs and s² terms change. For a beam element, apply a tip load and the 2×2 reduced system gives the cantilever deflection.</p>
+  <div class="g2">
+    <div>
+      <svg class="fig" id="esvg" viewBox="0 0 600 380" role="img" aria-label="Element diagram"></svg>
+      <div class="read" id="eread"></div>
+    </div>
+    <div class="pan">
+      <div class="ctl">
+        <label>Element type<select id="eType"><option value="truss">2D truss (u, v per node)</option><option value="beam">Beam (v, θ per node)</option></select></label>
+        <label>E, GPa <b id="oE"></b><input type="range" id="eE" min="10" max="210" step="5" value="200"></label>
+        <label class="tr">A, cm² <b id="oA"></b><input type="range" id="eA" min="1" max="50" step="1" value="10"></label>
+        <label class="bm">I, cm⁴ <b id="oI"></b><input type="range" id="eI" min="100" max="20000" step="100" value="8000"></label>
+        <label>L, m <b id="oL"></b><input type="range" id="eL" min="1" max="10" step="0.5" value="4"></label>
+        <label class="tr">θ, degrees <b id="oT"></b><input type="range" id="eT" min="0" max="180" step="5" value="30"></label>
+        <label class="tr">Node 2 u₂, mm <b id="oU"></b><input type="range" id="eU" min="-5" max="5" step="0.1" value="1"></label>
+        <label class="tr">Node 2 v₂, mm <b id="oV"></b><input type="range" id="eV" min="-5" max="5" step="0.1" value="0"></label>
+        <label class="bm">Tip load P, kN <b id="oP"></b><input type="range" id="eP" min="0" max="100" step="1" value="20"></label>
+      </div>
+      <p class="note" id="enote"></p>
+    </div>
+  </div>
+  <div id="emats" class="scroll"></div>
+</section>
+
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+.tools .sp{flex:1}
+.step{font-size:15px;margin:0 0 12px;padding:12px 14px;border-left:4px solid var(--or);background:var(--pan);border-radius:0 10px 10px 0}
+.ed table{border-collapse:collapse;width:100%;font-size:14px}.ed th{text-align:start;font-weight:500;color:var(--mut);font-size:12.5px;padding:4px}
+.ed td{padding:3px}.ed input,.ed select{min-height:40px;padding:6px 8px}.ed .x{min-height:40px;padding:0 12px}
+.ed h3{margin-top:16px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px}
+.gk td{min-width:64px}.gk td.off{opacity:.28;text-decoration:line-through}.gk th.off{opacity:.35;text-decoration:line-through}
+.gk td.cur{outline:2px solid var(--c);outline-offset:-2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);margin-top:8px}
+.err{color:#d12;font-weight:500}
+</style>
+<section class="view" id="v-assembly">
+  <h2>Putting the global matrix together, one element at a time</h2>
+  <p class="lead">Each element's 4×4 matrix is added into the global [K] at the rows and columns of its DOFs. Step through the elements, then apply the supports by removing the restrained rows and columns, then solve <code>K<sub>ff</sub>·u<sub>f</sub> = F<sub>f</sub></code>.</p>
+  <div class="g2">
+    <div><svg class="fig" id="asvg" viewBox="0 0 600 360" role="img" aria-label="Truss model"></svg>
+      <div class="legend" id="aleg"></div></div>
+    <div class="pan ed" id="ed"></div>
+  </div>
+  <div class="tools">
+    <button id="bPrev">← Back</button><button class="pri" id="bNext">Next step →</button><button id="bAll">Jump to solution</button><span class="sp"></span><button id="bReset">Start over</button>
+  </div>
+  <p class="step" id="stxt"></p>
+  <div class="g2">
+    <div class="scroll" id="gK"></div>
+    <div class="scroll" id="side"></div>
+  </div>
+</section>
+
+<style>
+.cmp{border-collapse:collapse;width:100%;font-size:14.5px}.cmp th{text-align:start;font-weight:500;color:var(--mut);font-size:13px;padding:8px 6px;border-bottom:1px solid var(--line)}
+.cmp td{padding:6px;border-bottom:1px solid var(--line)}.cmp td.n{font-family:var(--mono);text-align:end}.cmp input{min-height:40px;padding:6px 8px;font-family:var(--mono);text-align:end;max-width:140px}
+.ok{color:#0a8a4a;font-weight:500}.bad{color:var(--or);font-weight:700}
+ol.mid{padding-inline-start:22px;margin:0}ol.mid li{margin-bottom:10px}ol.mid b{font-weight:500}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;margin-top:20px}
+</style>
+<section class="view" id="v-check">
+  <h2>Does MIDAS agree with the hand calculation?</h2>
+  <p class="lead">These are the stiffness-method results for the model on tab 2. Build the same truss in MIDAS Gen, type its results into the orange column, and the percentage difference shows whether the model is right. If the difference is under 1%, the model and the hand calculation match.</p>
+  <div class="g2">
+    <div><svg class="fig" id="csvg" viewBox="0 0 600 360" role="img" aria-label="Deformed truss"></svg>
+      <div class="ctl" style="margin-top:12px"><label>Deformation scale <b id="oS"></b><input type="range" id="cS" min="0" max="3" step="0.1" value="1"></label></div></div>
+    <div class="pan"><h3>Build it in MIDAS Gen</h3><ol class="mid" id="mid"></ol>
+      <p class="note">Menu names can differ slightly between MIDAS Gen versions. Leave self-weight out, because the hand calculation ignores it.</p></div>
+  </div>
+  <div class="g3" id="ctab"></div>
+</section>
+</main>
+
+<style>footer{border-top:1px solid var(--line);padding-block:22px;font-size:13px;color:var(--mut)}</style>
+<footer><div class="wrap">Matrix Structural Analysis · Prof. Yung Seok Shin · Interactive stiffness-method lab · Prepared by Samandar Askarov · Units: kN, m (displacements shown in mm)</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const COL=['#ff4f00','#2563eb','#0d9488','#7c3aed','#db2777','#65a30d','#b45309','#0891b2','#dc2626','#57534e'];
+const fmt=(v,p=4)=>{if(!isFinite(v))return'—';if(Math.abs(v)<1e-9)return'0';const a=Math.abs(v);const s=a>=1e5?v.toFixed(0):String(+v.toPrecision(p));return s.replace('-','−')};
+const Z=(r,c)=>[...Array(r)].map(()=>new Array(c).fill(0));
+const mul=(A,B)=>A.map(r=>B[0].map((_,j)=>r.reduce((s,v,k)=>s+v*B[k][j],0)));
+const tr=A=>A[0].map((_,j)=>A.map(r=>r[j]));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function mat(M,rl,cl,cell){let h='<table class="mx"><thead><tr><th></th>'+cl.map(c=>`<th>${c}</th>`).join('')+'</tr></thead><tbody>';
+ M.forEach((r,i)=>{h+=`<tr><th>${rl[i]}</th>`+r.map((v,j)=>{const x=cell?cell(i,j):{};return`<td class="${x.c||''}" style="${x.s||''}">${fmt(v)}</td>`}).join('')+'</tr>'});return h+'</tbody></table>'}
+const box=(cap,html)=>`<div class="mxw"><div class="cap">${cap}</div><div class="scroll">${html}</div></div>`;
+const arrowDefs=p=>`<defs>${['ink','or'].map(k=>`<marker id="${p}${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${k=='or'?'#ff4f00':'currentColor'}"/></marker>`).join('')}</defs>`;
+
+/* ---------- state ---------- */
+const PRE={
+ tri:()=>({nodes:[{x:0,y:0,s:'pin',fx:0,fy:0},{x:4,y:0,s:'ry',fx:0,fy:0},{x:2,y:3,s:'free',fx:10,fy:-20}],els:[{i:1,j:2,E:200,A:10},{i:2,j:3,E:200,A:10},{i:1,j:3,E:200,A:10}]}),
+ two:()=>({nodes:[{x:0,y:0,s:'pin',fx:0,fy:0},{x:0,y:3,s:'pin',fx:0,fy:0},{x:4,y:0,s:'free',fx:0,fy:-50}],els:[{i:1,j:3,E:200,A:12},{i:2,j:3,E:200,A:12}]}),
+ warren:()=>({nodes:[{x:0,y:0,s:'pin',fx:0,fy:0},{x:3,y:0,s:'free',fx:0,fy:-30},{x:6,y:0,s:'ry',fx:0,fy:0},{x:1.5,y:2.5,s:'free',fx:0,fy:0},{x:4.5,y:2.5,s:'free',fx:10,fy:0}],els:[{i:1,j:2,E:200,A:15},{i:2,j:3,E:200,A:15},{i:1,j:4,E:200,A:15},{i:4,j:2,E:200,A:15},{i:2,j:5,E:200,A:15},{i:5,j:3,E:200,A:15},{i:4,j:5,E:200,A:15}]})};
+const ELF=['eType','eE','eA','eI','eL','eT','eU','eV','eP'];
+let S={view:'element',M:PRE.tri(),step:0,mv:{},el:{},cs:1};
+
+/* ---------- tab 1: element ---------- */
+function drawElement(){
+ const g=id=>$(id).value, type=g('eType'), E=+g('eE'), A=+g('eA'), I=+g('eI'), L=+g('eL'), th=+g('eT'), u=+g('eU'), v=+g('eV'), P=+g('eP');
+ ELF.forEach(k=>S.el[k]=$(k).value);
+ $('oE').textContent=E;$('oA').textContent=A;$('oI').textContent=I;$('oL').textContent=L;$('oT').textContent=th+'°';$('oU').textContent=u.toFixed(1);$('oV').textContent=v.toFixed(1);$('oP').textContent=P;
+ document.querySelectorAll('#v-element .tr').forEach(e=>e.hidden=type!=='truss');document.querySelectorAll('#v-element .bm').forEach(e=>e.hidden=type!=='beam');
+ const svg=$('esvg');let h=arrowDefs('e');
+ if(type==='truss'){
+  const r=th*Math.PI/180,c=Math.cos(r),s=Math.sin(r),EA=E*1e6*A*1e-4,k=EA/L;
+  const kl=[[1,0,-1,0],[0,0,0,0],[-1,0,1,0],[0,0,0,0]].map(x=>x.map(y=>y*k));
+  const T=[[c,s,0,0],[-s,c,0,0],[0,0,c,s],[0,0,-s,c]];
+  const K=mul(mul(tr(T),kl),T);
+  const d=[0,0,u/1000,v/1000],f=K.map(x=>x.reduce((a,b,i)=>a+b*d[i],0)),N=k*(c*u+s*v)/1000;
+  const half=Math.min(150,60+L*12),mx=300,my=200;
+  const p1=[mx-half*c,my+half*s],p2=[mx+half*c,my-half*s],sc=8,q2=[p2[0]+u*sc,p2[1]-v*sc];
+  const ar=(x,y,fx,fy,col,lab)=>{const m=Math.hypot(fx,fy);if(m<1e-6)return'';const l=Math.min(70,18+m/4),dx=fx/m*l,dy=-fy/m*l;return`<line x1="${x}" y1="${y}" x2="${x+dx}" y2="${y+dy}" stroke="${col}" stroke-width="2.5" marker-end="url(#e${col=='#ff4f00'?'or':'ink'})"/><text x="${x+dx*1.15}" y="${y+dy*1.15+4}" font-size="13" text-anchor="middle" fill="currentColor">${lab}</text>`};
+  h+=`<g color="currentColor" style="color:var(--ink)">
+   <line x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}" stroke="currentColor" stroke-width="6" stroke-linecap="round" opacity=".85"/>
+   <line x1="${p1[0]}" y1="${p1[1]}" x2="${q2[0]}" y2="${q2[1]}" stroke="#ff4f00" stroke-width="3" stroke-dasharray="7 5"/>
+   <polygon points="${p1[0]},${p1[1]} ${p1[0]-12},${p1[1]+20} ${p1[0]+12},${p1[1]+20}" fill="none" stroke="currentColor" stroke-width="2"/><line x1="${p1[0]-20}" y1="${p1[1]+21}" x2="${p1[0]+20}" y2="${p1[1]+21}" stroke="currentColor" stroke-width="2"/>
+   <circle cx="${p1[0]}" cy="${p1[1]}" r="7" fill="var(--pan)" stroke="currentColor" stroke-width="2.5"/><circle cx="${p2[0]}" cy="${p2[1]}" r="7" fill="var(--pan)" stroke="currentColor" stroke-width="2.5"/><circle cx="${q2[0]}" cy="${q2[1]}" r="5" fill="#ff4f00"/>
+   <text x="${p1[0]-30}" y="${p1[1]-12}" font-size="15" fill="currentColor">1</text><text x="${p2[0]+14}" y="${p2[1]-12}" font-size="15" fill="currentColor">2</text>
+   <text x="${mx+30*s}" y="${my+30*c+4}" font-size="13" fill="currentColor" opacity=".7">x′ (local)</text>
+   <path d="M ${mx+60} ${my} A 60 60 0 0 0 ${mx+60*c} ${my-60*s}" fill="none" stroke="currentColor" opacity=".35"/><line x1="${mx}" y1="${my}" x2="${mx+75}" y2="${my}" stroke="currentColor" opacity=".35" stroke-dasharray="3 4"/><text x="${mx+68}" y="${my-8}" font-size="13" fill="currentColor">θ</text>
+   ${ar(p1[0],p1[1],f[0],f[1],'currentColor','R₁')}${ar(q2[0],q2[1],f[2],f[3],'#ff4f00','f₂')}
+   <text x="20" y="32" font-size="14" fill="currentColor" opacity=".7">Node 1 pinned · node 2 moved by (u₂, v₂) · dashed = displaced (×8)</text></g>`;
+  svg.innerHTML=h;
+  $('eread').innerHTML=[['EA/L, kN/m',fmt(k)],['c = cos θ',fmt(c,3)],['s = sin θ',fmt(s,3)],['Axial force N, kN',fmt(N),'o'],[N>1e-6?'Member is in':'Member is in',Math.abs(N)<1e-6?'zero force':N>0?'tension':'compression']].map(x=>`<div>${x[0]}<b class="${x[2]||''}">${x[1]}</b></div>`).join('');
+  $('enote').textContent='Node 2 is pushed by a prescribed displacement and f = K·d gives the end forces. The member only resists the part of the movement that lies along its axis: c·u₂ + s·v₂.';
+  const D=['u₁','v₁','u₂','v₂'],kk=x=>x.map(r=>r.map(y=>y/1000));
+  $('emats').innerHTML=`<div class="g3">${box('Local stiffness <code>k′</code> (×10³ kN/m), axial only',mat(kk(kl),["u′₁","v′₁","u′₂","v′₂"],["u′₁","v′₁","u′₂","v′₂"]))}${box('Transformation <code>T</code>',mat(T,["","","",""],["","","",""]))}${box('Global stiffness <code>K = Tᵀk′T</code> (×10³ kN/m)',mat(kk(K),D,D,(i,j)=>({s:Math.abs(K[i][j])>1e-6?`background:color-mix(in srgb,#ff4f00 ${Math.round(8+40*Math.abs(K[i][j])/k)}%,transparent)`:''})))}${box('End forces <code>f = K·d</code> (kN)',mat(f.map(x=>[x]),D,['f']))}</div>`;
+ } else {
+  const EI=E*1e6*I*1e-8,L2=L*L,a=EI/(L2*L);
+  const kb=[[12,6*L,-12,6*L],[6*L,4*L2,-6*L,2*L2],[-12,-6*L,12,-6*L],[6*L,2*L2,-6*L,4*L2]].map(r=>r.map(x=>x*a));
+  const Kff=[[kb[2][2],kb[2][3]],[kb[3][2],kb[3][3]]],det=Kff[0][0]*Kff[1][1]-Kff[0][1]*Kff[1][0];
+  const v2=(Kff[1][1]*-P-Kff[0][1]*0)/det, t2=(-Kff[1][0]*-P+Kff[0][0]*0)/det, exact=-P*L2*L/(3*EI);
+  const x0=90,x1=510,yb=150,sc=v2?Math.min(90/Math.abs(v2),8000):0;
+  let pts='';for(let i=0;i<=40;i++){const xi=i/40,x=xi*L,N3=3*xi*xi-2*xi**3,N4=-xi*xi*L+xi**3*L;const w=N3*v2+N4*t2;pts+=`${x0+(x1-x0)*xi},${yb-w*sc} `}
+  h+=`<g style="color:var(--ink)"><rect x="${x0-24}" y="${yb-70}" width="24" height="140" fill="currentColor" opacity=".12"/><line x1="${x0}" y1="${yb-70}" x2="${x0}" y2="${yb+70}" stroke="currentColor" stroke-width="3"/>
+   <line x1="${x0}" y1="${yb}" x2="${x1}" y2="${yb}" stroke="currentColor" stroke-width="8" opacity=".85"/>
+   <polyline points="${pts}" fill="none" stroke="#ff4f00" stroke-width="3" stroke-dasharray="7 5"/>
+   ${P>0?`<line x1="${x1}" y1="${yb-v2*sc-80}" x2="${x1}" y2="${yb-v2*sc-10}" stroke="#ff4f00" stroke-width="3" marker-end="url(#eor)"/><text x="${x1+10}" y="${yb-v2*sc-60}" font-size="15" fill="currentColor">P = ${P} kN</text>`:''}
+   <text x="${x0+6}" y="${yb+32}" font-size="15" fill="currentColor">1 (fixed: v₁ = θ₁ = 0)</text><text x="${x1-60}" y="${yb+32}" font-size="15" fill="currentColor">2 (free)</text>
+   <text x="20" y="32" font-size="14" fill="currentColor" opacity=".7">Cantilever, Euler–Bernoulli beam element · dashed = deflected shape (exaggerated)</text></g>`;
+  svg.innerHTML=h;
+  $('eread').innerHTML=[['EI, kN·m²',fmt(EI)],['Tip deflection v₂, mm',fmt(v2*1000),'o'],['Tip rotation θ₂, rad',fmt(t2)],['Check −PL³/3EI, mm',fmt(exact*1000)]].map(x=>`<div>${x[0]}<b class="${x[2]||''}">${x[1]}</b></div>`).join('');
+  $('enote').textContent='Node 1 is fixed, so its rows and columns are removed. The 2×2 system that remains gives exactly the textbook result PL³/3EI, because cubic shape functions are exact for a beam with only end loads.';
+  const D=['v₁','θ₁','v₂','θ₂'];
+  $('emats').innerHTML=`<div class="g3">${box('Beam stiffness <code>k = EI/L³·[…]</code>, kN/m, kN, kN·m',mat(kb,D,D,(i,j)=>({c:i<2||j<2?'off':''})))}${box('Reduced system <code>K<sub>ff</sub></code> (rows 3–4)',mat(Kff,['v₂','θ₂'],['v₂','θ₂']))}${box('Solution <code>u<sub>f</sub> = K<sub>ff</sub>⁻¹F<sub>f</sub></code>',mat([[v2],[t2]],['v₂ (m)','θ₂ (rad)'],['u']))}</div>`;
+ }
+}
+
+/* ---------- model analysis ---------- */
+function analyze(M){
+ const n=M.nodes.length,nd=2*n,F=new Array(nd).fill(0),fix=[],ek=[];let bad='';
+ M.nodes.forEach((p,k)=>{F[2*k]=+p.fx||0;F[2*k+1]=+p.fy||0;fix.push(p.s==='pin'||p.s==='rx',p.s==='pin'||p.s==='ry')});
+ M.els.forEach((e,k)=>{const a=M.nodes[e.i-1],b=M.nodes[e.j-1];
+  if(!a||!b||e.i===e.j){bad=`Element ${k+1} must connect two different existing nodes.`;ek.push(null);return}
+  const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy);if(L<1e-9){bad=`Element ${k+1} has zero length.`;ek.push(null);return}
+  const c=dx/L,s=dy/L,EA=(+e.E)*1e6*(+e.A)*1e-4,k0=EA/L;
+  const m=[[c*c,c*s,-c*c,-c*s],[c*s,s*s,-c*s,-s*s],[-c*c,-c*s,c*c,c*s],[-c*s,-s*s,c*s,s*s]].map(r=>r.map(v=>v*k0));
+  ek.push({m,d:[2*(e.i-1),2*e.i-1,2*(e.j-1),2*e.j-1],L,c,s,k0,EA})});
+ return{n,nd,F,fix,ek,bad};
+}
+function assemble(A,upto){const K=Z(A.nd,A.nd),who=[...Array(A.nd)].map(()=>[...Array(A.nd)].map(()=>[]));
+ A.ek.slice(0,upto).forEach((e,k)=>{if(!e)return;e.d.forEach((p,a)=>e.d.forEach((q,b)=>{K[p][q]+=e.m[a][b];who[p][q].push(k)}))});return{K,who}}
+function gauss(A,b){const n=b.length;if(!n)return[];const M=A.map((r,i)=>[...r,b[i]]);let mx=0;for(let i=0;i<n;i++)mx=Math.max(mx,Math.abs(A[i][i]));
+ for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;if(Math.abs(M[p][c])<1e-9*(mx||1))return null;[M[c],M[p]]=[M[p],M[c]];
+  for(let r=0;r<n;r++)if(r!==c){const f=M[r][c]/M[c][c];for(let k=c;k<=n;k++)M[r][k]-=f*M[c][k]}}return M.map((r,i)=>r[n]/r[i])}
+function solve(A){const{K}=assemble(A,A.ek.length);const fr=[...Array(A.nd).keys()].filter(i=>!A.fix[i]);
+ const Kff=fr.map(i=>fr.map(j=>K[i][j])),Ff=fr.map(i=>A.F[i]);if(A.bad)return{err:A.bad,K,fr,Kff,Ff};
+ const x=gauss(Kff,Ff);if(!x)return{err:'The structure is unstable (K_ff is singular). Add supports or members.',K,fr,Kff,Ff};
+ const u=new Array(A.nd).fill(0);fr.forEach((i,k)=>u[i]=x[k]);
+ const R=K.map((r,i)=>r.reduce((s,v,j)=>s+v*u[j],0)-A.F[i]);
+ const N=A.ek.map(e=>e.k0*(-e.c*u[e.d[0]]-e.s*u[e.d[1]]+e.c*u[e.d[2]]+e.s*u[e.d[3]]));return{K,fr,Kff,Ff,u,R,N}}
+const DL=n=>[...Array(n)].flatMap((_,k)=>[`u${k+1}`,`v${k+1}`]);
+
+/* ---------- truss drawing ---------- */
+function drawTruss(svg,M,A,o={}){
+ const W=600,H=360,pad=60,xs=M.nodes.map(p=>+p.x),ys=M.nodes.map(p=>+p.y);
+ if(!xs.length){svg.innerHTML='';return}
+ const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),sx=Math.max(x1-x0,1e-6),sy=Math.max(y1-y0,1e-6);
+ const sc=Math.min((W-2*pad)/sx,(H-2*pad-20)/sy),ox=(W-sx*sc)/2,oy=(H-sy*sc)/2+6;
+ const P=(x,y)=>[ox+(x-x0)*sc,H-oy-(y-y0)*sc];let h=arrowDefs(o.id||'t')+'<g style="color:var(--ink)">';
+ let df=null;if(o.u){const m=Math.max(...o.u.map(Math.abs));if(m>0){const f=(o.scale??1)*0.1*Math.min(W,H)/m;df=M.nodes.map((p,k)=>{const q=P(p.x,p.y);return[q[0]+o.u[2*k]*f,q[1]-o.u[2*k+1]*f]})}}
+ M.els.forEach((e,k)=>{const a=M.nodes[e.i-1],b=M.nodes[e.j-1];if(!a||!b)return;const p=P(a.x,a.y),q=P(b.x,b.y),col=COL[k%COL.length];
+  const dim=o.upto!=null&&k>=o.upto,cur=o.cur===k;
+  h+=`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${col}" stroke-width="${cur?8:5}" stroke-linecap="round" opacity="${dim?.18:df?.35:1}"/>`;
+  if(!df){const mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;h+=`<circle cx="${mx}" cy="${my}" r="11" fill="${col}" opacity="${dim?.3:1}"/><text x="${mx}" y="${my+4.5}" font-size="12" text-anchor="middle" fill="#fff" font-weight="700">${k+1}</text>`}});
+ if(df)M.els.forEach((e,k)=>{if(!df[e.i-1]||!df[e.j-1])return;const p=df[e.i-1],q=df[e.j-1];h+=`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${COL[k%COL.length]}" stroke-width="4" stroke-dasharray="8 5"/>`});
+ M.nodes.forEach((n,k)=>{const[x,y]=P(n.x,n.y);
+  if(n.s==='pin'||n.s==='ry')h+=`<polygon points="${x},${y} ${x-11},${y+18} ${x+11},${y+18}" fill="none" stroke="currentColor" stroke-width="2"/>`+(n.s==='ry'?`<circle cx="${x-6}" cy="${y+23}" r="4" fill="none" stroke="currentColor"/><circle cx="${x+6}" cy="${y+23}" r="4" fill="none" stroke="currentColor"/><line x1="${x-18}" y1="${y+28}" x2="${x+18}" y2="${y+28}" stroke="currentColor" stroke-width="2"/>`:`<line x1="${x-18}" y1="${y+19}" x2="${x+18}" y2="${y+19}" stroke="currentColor" stroke-width="2"/>`);
+  if(n.s==='rx')h+=`<polygon points="${x},${y} ${x-18},${y-11} ${x-18},${y+11}" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="${x-23}" cy="${y-6}" r="4" fill="none" stroke="currentColor"/><circle cx="${x-23}" cy="${y+6}" r="4" fill="none" stroke="currentColor"/><line x1="${x-28}" y1="${y-18}" x2="${x-28}" y2="${y+18}" stroke="currentColor" stroke-width="2"/>`;
+  h+=`<circle cx="${x}" cy="${y}" r="6.5" fill="var(--pan)" stroke="currentColor" stroke-width="2.5"/>`;
+  h+=`<text x="${x+10}" y="${y-12}" font-size="13" fill="currentColor" font-weight="500">N${k+1}</text>`;
+  if(o.dof)h+=`<text x="${x+10}" y="${y+22}" font-size="11.5" fill="currentColor" opacity=".7" font-family="Geist Mono,monospace">${2*k+1},${2*k+2}</text>`;
+  const fx=+n.fx||0,fy=+n.fy||0,m=Math.hypot(fx,fy);if(m>0){const dx=fx/m,dy=-fy/m;h+=`<line x1="${x-dx*58}" y1="${y-dy*58}" x2="${x-dx*9}" y2="${y-dy*9}" stroke="#ff4f00" stroke-width="3" marker-end="url(#${o.id||'t'}or)"/><text x="${x-dx*66}" y="${y-dy*66+(dy>0?-4:12)}" font-size="13" text-anchor="middle" fill="#ff4f00" font-weight="500">${fmt(m,3)} kN</text>`}});
+ svg.innerHTML=h+'</g>';
+}
+
+/* ---------- tab 2: editor + assembly ---------- */
+function editor(){
+ const M=S.M,sel=(id,v)=>`<select id="${id}">${[['free','Free'],['pin','Pin (x, y)'],['ry','Roller (y fixed)'],['rx','Roller (x fixed)']].map(([a,b])=>`<option value="${a}"${a===v?' selected':''}>${b}</option>`).join('')}</select>`;
+ $('ed').innerHTML=`<div class="tools" style="margin-top:0"><label class="mut" style="font-size:14px">Example model</label><select id="pre" style="width:auto"><option value="">Choose…</option><option value="tri">3-bar triangle</option><option value="two">2-bar bracket</option><option value="warren">Warren truss, 7 members</option></select></div>
+ <h3>Nodes <span class="mut" style="font-size:13px;font-weight:400">x, y in m · loads in kN (y up)</span></h3><div class="scroll"><table><thead><tr><th>#</th><th>x</th><th>y</th><th>Support</th><th>Fx</th><th>Fy</th><th></th></tr></thead><tbody>
+ ${M.nodes.map((n,k)=>`<tr><td>N${k+1}</td><td><input id="n${k}x" type="number" step="0.5" value="${n.x}"></td><td><input id="n${k}y" type="number" step="0.5" value="${n.y}"></td><td>${sel('n'+k+'s',n.s)}</td><td><input id="n${k}fx" type="number" value="${n.fx}"></td><td><input id="n${k}fy" type="number" value="${n.fy}"></td><td><button class="x" data-dn="${k}" aria-label="Delete node ${k+1}">×</button></td></tr>`).join('')}
+ </tbody></table></div><button id="addN" style="margin-top:8px">+ Node</button>
+ <h3>Elements <span class="mut" style="font-size:13px;font-weight:400">E in GPa · A in cm²</span></h3><div class="scroll"><table><thead><tr><th>#</th><th>Node i</th><th>Node j</th><th>E</th><th>A</th><th></th></tr></thead><tbody>
+ ${M.els.map((e,k)=>`<tr><td><span class="dot" style="background:${COL[k%COL.length]}"></span> ${k+1}</td><td><input id="e${k}i" type="number" min="1" value="${e.i}"></td><td><input id="e${k}j" type="number" min="1" value="${e.j}"></td><td><input id="e${k}E" type="number" value="${e.E}"></td><td><input id="e${k}A" type="number" value="${e.A}"></td><td><button class="x" data-de="${k}" aria-label="Delete element ${k+1}">×</button></td></tr>`).join('')}
+ </tbody></table></div><button id="addE" style="margin-top:8px">+ Element</button>`;
+}
+function readEditor(){S.M.nodes.forEach((n,k)=>{n.x=+$(`n${k}x`).value||0;n.y=+$(`n${k}y`).value||0;n.s=$(`n${k}s`).value;n.fx=+$(`n${k}fx`).value||0;n.fy=+$(`n${k}fy`).value||0});
+ S.M.els.forEach((e,k)=>{e.i=Math.round(+$(`e${k}i`).value)||1;e.j=Math.round(+$(`e${k}j`).value)||1;e.E=+$(`e${k}E`).value||0;e.A=+$(`e${k}A`).value||0})}
+
+function drawAssembly(){
+ const M=S.M,A=analyze(M),nE=M.els.length,last=nE+2;S.step=Math.max(0,Math.min(S.step,last));const st=S.step,D=DL(A.n);
+ const upto=Math.min(st,nE),{K,who}=assemble(A,upto),cur=st>=1&&st<=nE?st-1:null,bc=st>nE;
+ drawTruss($('asvg'),M,A,{id:'a',dof:true,upto:st<=nE?upto:null,cur});
+ $('aleg').innerHTML=`<span>Numbers under nodes are global DOFs (u, v)</span><span><span class="dot" style="background:#ff4f00"></span> applied load</span>`;
+ let txt,side='';
+ if(A.bad)txt=`<span class="err">${esc(A.bad)}</span>`;
+ else if(st===0)txt=`Start: a ${A.nd}×${A.nd} global matrix full of zeros (2 DOFs per node × ${A.n} nodes). Press <b>Next step</b> to add element 1.`;
+ else if(cur!=null){const e=A.ek[cur],m=M.els[cur];txt=`<b>Element ${cur+1}</b> (N${m.i} → N${m.j}): L = ${fmt(e.L)} m, c = ${fmt(e.c,3)}, s = ${fmt(e.s,3)}, EA/L = ${fmt(e.k0)} kN/m. Its DOFs are <b>${e.d.map(i=>D[i]).join(', ')}</b>, so its 16 terms are added into those rows and columns (outlined).`;
+  side=box(`Element ${cur+1} global matrix (×10³ kN/m)`,mat(e.m.map(r=>r.map(v=>v/1e3)),e.d.map(i=>D[i]),e.d.map(i=>D[i])))}
+ else if(st===nE+1){const r=A.fix.map((f,i)=>f?D[i]:null).filter(Boolean);txt=`<b>Supports applied.</b> The restrained DOFs ${r.join(', ')||'(none)'} have zero displacement, so their rows and columns are struck out. What remains is K<sub>ff</sub> (${A.nd-r.length}×${A.nd-r.length}).`;
+  const R=solve(A);side=R.fr.length?box('Reduced K<sub>ff</sub> (×10³ kN/m) and F<sub>f</sub> (kN)',mat(R.Kff.map((r,i)=>[...r.map(v=>v/1e3),R.Ff[i]]),R.fr.map(i=>D[i]),[...R.fr.map(i=>D[i]),'F'])):''}
+ else{const R=solve(A);if(R.err)txt=`<span class="err">${esc(R.err)}</span>`;else{txt=`<b>Solved.</b> u<sub>f</sub> = K<sub>ff</sub>⁻¹F<sub>f</sub>. Then reactions are R = K·u − F, and each member force is N = EA/L·[−c −s c s]·u<sub>e</sub>. Full comparison table is on tab 3.`;
+  side=box('Displacements (mm)',mat(R.fr.map(i=>[R.u[i]*1000]),R.fr.map(i=>D[i]),['u']))+box('Member forces (kN, + tension)',mat(R.N.map(v=>[v]),R.N.map((_,k)=>`El ${k+1}`),['N']))}}
+ $('stxt').innerHTML=`<span class="mut">Step ${st} of ${last}</span> — ${txt}`;
+ $('gK').innerHTML=box(`Global stiffness matrix [K] (×10³ kN/m)${bc?' with supports applied':''}`,mat(K.map(r=>r.map(v=>v/1e3)),D,D,(i,j)=>{const w=who[i][j];let s='';
+  if(w.length===1)s=`background:color-mix(in srgb,${COL[w[0]%COL.length]} 26%,transparent)`;else if(w.length>1){const p=100/w.length;s='background:linear-gradient(135deg,'+w.map((k,a)=>`color-mix(in srgb,${COL[k%COL.length]} 30%,transparent) ${a*p}% ${(a+1)*p}%`).join(',')+')'}
+  let c='';if(bc&&(A.fix[i]||A.fix[j]))c='off';if(cur!=null&&A.ek[cur]&&A.ek[cur].d.includes(i)&&A.ek[cur].d.includes(j)){c+=' cur';s+=`;--c:${COL[cur%COL.length]}`}return{c,s}}))
+  +`<p class="note">Striped cells hold contributions from more than one element. Their colours match the members in the drawing.</p>`;
+ $('side').innerHTML=side;
+ $('bPrev').disabled=st===0;$('bNext').disabled=st===last;
+}
+
+/* ---------- tab 3: check ---------- */
+function drawCheck(){
+ const M=S.M,A=analyze(M),R=solve(A),D=DL(A.n);$('cS').value=S.cs;$('oS').textContent='×'+(+S.cs).toFixed(1);
+ drawTruss($('csvg'),M,A,{id:'c',u:R.err?null:R.u,scale:+S.cs});
+ const pl=n=>n.s==='pin'?'Dx, Dz':n.s==='ry'?'Dz':n.s==='rx'?'Dx':'';
+ $('mid').innerHTML=[
+  `<b>Model › Structure Type:</b> choose the <b>X-Z plane</b>. In this lab, y is MIDAS's Z axis. Set units to <b>kN, m</b> on the status bar.`,
+  `<b>Properties › Material:</b> user-defined, E = ${[...new Set(M.els.map(e=>e.E))].map(e=>`${e} GPa = ${fmt(e*1e6)} kN/m²`).join('; ')}.`,
+  `<b>Properties › Section:</b> value-type section with area A = ${[...new Set(M.els.map(e=>e.A))].map(a=>`${a} cm² = ${fmt(a*1e-4)} m²`).join('; ')}.`,
+  `<b>Node/Element › Create Nodes:</b> ${M.nodes.map((n,k)=>`N${k+1} (${n.x}, 0, ${n.y})`).join(', ')}.`,
+  `<b>Create Elements:</b> type <b>Truss</b>: ${M.els.map(e=>`${e.i}–${e.j}`).join(', ')}.`,
+  `<b>Boundary › Supports:</b> ${M.nodes.map((n,k)=>pl(n)?`N${k+1}: ${pl(n)}`:'').filter(Boolean).join('; ')}.`,
+  `<b>Load › Static Load Cases</b>, then <b>Nodal Loads</b>: ${M.nodes.map((n,k)=>(n.fx||n.fy)?`N${k+1}: FX ${n.fx}, FZ ${n.fy}`:'').filter(Boolean).join('; ')} kN.`,
+  `<b>Analysis › Perform Analysis</b>, then <b>Results › Result Tables</b> for displacements, reactions and truss forces.`].map(x=>`<li>${x}</li>`).join('');
+ if(R.err){$('ctab').innerHTML=`<p class="err">${esc(R.err)}</p>`;return}
+ const rows=(title,unit,list)=>`<div class="pan"><h3>${title}</h3><table class="cmp stack"><thead><tr><th>Item</th><th>Hand calc, ${unit}</th><th style="color:var(--or)">MIDAS</th><th>Diff</th></tr></thead><tbody>${list.map(([key,lab,val])=>`<tr><td>${lab}</td><td class="n">${fmt(val)}</td><td class="n"><input id="m-${key}" type="number" step="any" inputmode="decimal" value="${esc(S.mv[key]??'')}" aria-label="MIDAS value for ${lab}"></td><td class="n" id="d-${key}" data-h="${val}"></td></tr>`).join('')}</tbody></table></div>`;
+ const nm=i=>D[i].replace('v','Dz ').replace('u','Dx ').replace(/(\d+)/,'N$1');
+ $('ctab').innerHTML=rows('Displacements','mm',R.fr.map(i=>[`u${i}`,nm(i),R.u[i]*1000]))
+  +rows('Support reactions','kN',A.fix.map((f,i)=>f?[`r${i}`,D[i][0]==='u'?`N${(i>>1)+1} FX`:`N${(i>>1)+1} FZ`,R.R[i]]:null).filter(Boolean))
+  +rows('Member axial forces','kN (+ tension)',R.N.map((v,k)=>[`n${k}`,`<span class="dot" style="background:${COL[k%COL.length]}"></span> Element ${k+1}`,v]));
+ document.querySelectorAll('#ctab input').forEach(diff);
+}
+function diff(inp){const key=inp.id.slice(2),c=$('d-'+key),h=+c.dataset.h,v=inp.value.trim();S.mv[key]=v;
+ if(v===''||!isFinite(+v)){c.textContent='';return}const m=+v,d=Math.abs(h)>1e-6?(m-h)/Math.abs(h)*100:m-h;
+ const ok=Math.abs(h)>1e-6?Math.abs(d)<1:Math.abs(d)<1e-3;c.innerHTML=`<span class="${ok?'ok':'bad'}">${ok?'✓ ':''}${Math.abs(h)>1e-6?fmt(d,2)+'%':fmt(d,2)}</span>`}
+
+/* ---------- routing + events ---------- */
+const V=['element','assembly','check'];
+function show(){const v=V.includes(location.hash.slice(1))?location.hash.slice(1):'element';S.view=v;
+ V.forEach(x=>$('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===v)&&a.setAttribute('aria-current','page'));
+ if(v==='element')drawElement();if(v==='assembly'){editor();drawAssembly()}if(v==='check')drawCheck()}
+addEventListener('hashchange',show);
+$('v-element').addEventListener('input',drawElement);
+$('ed').addEventListener('input',e=>{if(e.target.id==='pre')return;readEditor();drawAssembly()});
+$('ed').addEventListener('change',e=>{if(e.target.id==='pre'&&e.target.value){S.M=PRE[e.target.value]();S.step=0;S.mv={};editor();drawAssembly()}});
+$('ed').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;readEditor();
+ if(b.id==='addN'){const l=S.M.nodes.at(-1)||{x:0,y:0};S.M.nodes.push({x:+l.x+2,y:+l.y,s:'free',fx:0,fy:0})}
+ else if(b.id==='addE'){const n=S.M.nodes.length;S.M.els.push({i:Math.max(1,n-1),j:n,E:200,A:10})}
+ else if(b.dataset.dn!=null){const k=+b.dataset.dn;S.M.nodes.splice(k,1);S.M.els=S.M.els.filter(e=>e.i!==k+1&&e.j!==k+1).map(e=>({...e,i:e.i>k+1?e.i-1:e.i,j:e.j>k+1?e.j-1:e.j}))}
+ else if(b.dataset.de!=null)S.M.els.splice(+b.dataset.de,1);else return;
+ S.step=0;S.mv={};editor();drawAssembly()});
+$('bPrev').onclick=()=>{S.step--;drawAssembly()};$('bNext').onclick=()=>{S.step++;drawAssembly()};$('bAll').onclick=()=>{S.step=99;drawAssembly()};$('bReset').onclick=()=>{S.step=0;drawAssembly()};
+$('ctab').addEventListener('input',e=>{if(e.target.matches('input'))diff(e.target)});
+$('cS').addEventListener('input',e=>{S.cs=+e.target.value;drawCheck()});
+
+function start(d){if(d&&d.M){S={...S,...d}}ELF.forEach(k=>{if(S.el[k]!=null)$(k).value=S.el[k]});show()}
+window.claude?.hot?.snapshot?.(()=>JSON.parse(JSON.stringify(S)));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
