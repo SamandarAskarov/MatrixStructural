@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Stiffness Method Lab</title>
-<meta name="claude:search" content="An interactive teaching tool for Matrix Structural Analysis using the direct stiffness method. Users change E, A, L and angle to watch element stiffness matrices update, step through global matrix assembly for 2D trusses with colour-coded DOFs, and compare hand-calculated results with MIDAS output. Instrument-style grey, black and orange look, like an engineering calculator.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23ff4f00'/%3E%3Cpath d='M7 29h26M7 29l6.5-14L20 29l6.5-14L33 29M13.5 15h13' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linejoin='round' stroke-linecap='round'/%3E%3Ccircle cx='7' cy='29' r='2.6' fill='%23fff'/%3E%3Ccircle cx='20' cy='29' r='2.6' fill='%23fff'/%3E%3Ccircle cx='33' cy='29' r='2.6' fill='%23fff'/%3E%3Ccircle cx='13.5' cy='15' r='2.6' fill='%23fff'/%3E%3Ccircle cx='26.5' cy='15' r='2.6' fill='%23fff'/%3E%3C/svg%3E">
+<meta name="claude:search" content="An interactive teaching tool, with a voice assistant, for Matrix Structural Analysis using the direct stiffness method. Users change E, A, L and angle to watch element stiffness matrices update, step through global matrix assembly for 2D trusses with colour-coded DOFs, and compare hand-calculated results with MIDAS output. Instrument-style grey, black and orange look, like an engineering calculator.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -26,12 +27,12 @@ button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(-
 <style>
 header{background:var(--ink);color:var(--bg)}
 header .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between;padding-block:18px}
-.brand b{display:block;font-size:20px}.brand span{font-size:13px;opacity:.7}
+.brand{display:flex;gap:12px;align-items:center}.brand svg{flex:none}.brand b{display:block;font-size:20px}.brand span{font-size:13px;opacity:.7}
 nav{display:flex;flex-wrap:wrap;gap:6px}nav a{color:inherit;text-decoration:none;padding:10px 16px;border-radius:999px;font-weight:500;font-size:15px;border:1px solid transparent}
 nav a[aria-current=page]{background:var(--or);color:#fff}nav a:hover{border-color:currentColor}
 </style>
 <header><div class="wrap">
-  <div class="brand"><b>Stiffness Method Lab</b><span>Matrix Structural Analysis · Prof. Yung Seok Shin · direct stiffness method, step by step</span></div>
+  <div class="brand"><svg viewBox="0 0 40 40" width="42" height="42" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#ff4f00"/><path d="M7 29h26M7 29l6.5-14L20 29l6.5-14L33 29M13.5 15h13" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><circle cx="7" cy="29" r="2.6" fill="#fff"/><circle cx="20" cy="29" r="2.6" fill="#fff"/><circle cx="33" cy="29" r="2.6" fill="#fff"/><circle cx="13.5" cy="15" r="2.6" fill="#fff"/><circle cx="26.5" cy="15" r="2.6" fill="#fff"/></svg><div><b>Stiffness Method Lab</b><span>Matrix Structural Analysis · Prof. Yung Seok Shin · direct stiffness method, step by step</span></div></div>
   <nav><a href="#element" data-v="element">1 · Element matrix</a><a href="#assembly" data-v="assembly">2 · Assembly &amp; solve</a><a href="#check" data-v="check">3 · Hand calc vs MIDAS</a><a href="#guide" data-v="guide">How to use</a></nav>
 </div></header>
 
@@ -160,10 +161,34 @@ ol.mid{padding-inline-start:22px;margin:0}ol.mid li{margin-bottom:10px}ol.mid b{
     <li><b>Units:</b> kN and m throughout. Displacements are shown in mm, and the stiffness matrices are scaled ×10³ kN/m.</li>
     <li><b>Signs:</b> a positive member force is tension. A positive reaction acts in the +x or +y direction.</li>
     <li><b>“Structure is unstable”</b> means K<sub>ff</sub> cannot be solved. Add a support or a member so the truss cannot move freely.</li>
-    <li>The coordinate y in this lab is the Z axis in MIDAS (X-Z plane).</li></ol></div>
+    <li>The coordinate y in this lab is the Z axis in MIDAS (X-Z plane).</li>
+    <li><b>Voice assistant:</b> press the orange button at the bottom right. <b>Read this tab</b> reads the page aloud, and <b>Speak a command</b> lets you say “next”, “back”, “solution” or a tab name. Voice commands need Chrome or Edge and microphone permission.</li></ol></div>
 </section>
 </main>
 
+<style>
+#va{position:fixed;inset-inline-end:16px;inset-block-end:16px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+#vaBtn{width:58px;height:58px;padding:0;border:0;border-radius:50%;background:var(--or);color:#fff;display:grid;place-items:center;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#vaBtn.talk{animation:pulse 1.2s infinite}@keyframes pulse{50%{box-shadow:0 0 0 12px rgba(255,79,0,.18)}}
+#vaPan{width:min(340px,calc(100vw - 32px));background:var(--pan);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+#vaPan h3{margin:0 0 4px;font-size:17px}#vaPan .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#vaPan .row button{flex:1 1 auto}
+#vaPan .tg{display:flex;gap:10px;align-items:center;font-size:14px;margin-top:12px}#vaPan .tg input{width:22px;min-height:22px;accent-color:var(--or)}
+#vaSay{font-size:14px;margin-top:10px;min-height:1.5em}#vaCmd{font-size:12.5px;color:var(--mut);margin-top:8px}
+button.mic.on{background:var(--or);border-color:var(--or);color:#fff}
+</style>
+<div id="va">
+  <div id="vaPan" hidden>
+    <h3>Voice assistant</h3>
+    <div class="mut" style="font-size:13.5px">Reads the current tab or step aloud, and follows spoken commands.</div>
+    <div class="row"><button class="pri" id="vaRead">Read this tab</button><button id="vaStop">Stop</button></div>
+    <div class="row"><button class="mic" id="vaMic">Speak a command</button></div>
+    <label class="tg"><input type="checkbox" id="vaAuto"> Read each assembly step automatically</label>
+    <label class="tg" style="display:grid;gap:4px">Speed <input type="range" id="vaRate" min="0.6" max="1.4" step="0.1" value="0.95" style="width:100%"></label>
+    <div id="vaSay" aria-live="polite"></div>
+    <div id="vaCmd">Try: “next”, “back”, “solution”, “start over”, “element”, “assembly”, “check”, “guide”, “read”, “stop”.</div>
+  </div>
+  <button id="vaBtn" aria-label="Open voice assistant" aria-expanded="false"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg></button>
+</div>
 <style>footer{border-top:1px solid var(--line);padding-block:22px;font-size:13px;color:var(--mut)}</style>
 <footer><div class="wrap">Matrix Structural Analysis · Prof. Yung Seok Shin · Interactive stiffness-method lab · Prepared by Samandar Askarov · Units: kN, m (displacements shown in mm)</div></footer>
 
@@ -371,7 +396,43 @@ $('bPrev').onclick=()=>{S.step--;drawAssembly()};$('bNext').onclick=()=>{S.step+
 $('ctab').addEventListener('input',e=>{if(e.target.matches('input'))diff(e.target)});
 $('cS').addEventListener('input',e=>{S.cs=+e.target.value;drawCheck()});
 
-function start(d){if(d&&d.M){S={...S,...d}}ELF.forEach(k=>{if(S.el[k]!=null)$(k).value=S.el[k]});show()}
+/* ---------- voice assistant ---------- */
+const TTS=window.speechSynthesis,SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const clean=t=>t.replace(/\s+/g,' ').replace(/×10³/g,' times ten to the third').replace(/θ/g,'theta').replace(/[₀-₉]/g,c=>' '+'0123456789'['₀₁₂₃₄₅₆₇₈₉'.indexOf(c)]).replace(/′/g,' prime').replace(/ᵀ/g,' transpose').replace(/→/g,' to ').replace(/−/g,'minus ').trim();
+const say=t=>{$('vaSay').textContent=t.length>160?t.slice(0,157)+'…':t;if(!TTS){$('vaSay').textContent='This browser cannot speak. Try Chrome, Edge or Safari.';return}
+ try{TTS.cancel();const u=new SpeechSynthesisUtterance(clean(t));u.lang='en-US';u.rate=+$('vaRate').value;const v=TTS.getVoices().find(v=>/^en(-|_)US/i.test(v.lang));if(v)u.voice=v;
+ u.onstart=()=>$('vaBtn').classList.add('talk');u.onend=u.onerror=()=>$('vaBtn').classList.remove('talk');TTS.speak(u)}catch(e){$('vaSay').textContent='Speech is blocked here. Open the GitHub Pages version of the site.'}};
+const txt=sel=>[...document.querySelectorAll(sel)].map(e=>e.innerText).join('. ');
+function readTab(){const v=S.view;
+ if(v==='element')say(txt('#v-element h2')+'. '+txt('#v-element .lead')+' Current values: '+[...document.querySelectorAll('#eread div')].map(d=>d.firstChild.textContent+' '+d.querySelector('b').textContent).join(', ')+'. '+$('enote').textContent);
+ else if(v==='assembly')say($('stxt').innerText);
+ else if(v==='check')say(txt('#v-check h2')+'. '+txt('#v-check .lead')+' Steps in MIDAS: '+txt('#mid li'));
+ else say(txt('#v-guide .lead')+' '+txt('#v-guide .gd .pan'));}
+$('vaBtn').onclick=()=>{const p=$('vaPan');p.hidden=!p.hidden;$('vaBtn').setAttribute('aria-expanded',!p.hidden)};
+$('vaRead').onclick=readTab;$('vaStop').onclick=()=>{TTS&&TTS.cancel();$('vaBtn').classList.remove('talk')};
+$('vaAuto').checked=!!S.auto;$('vaAuto').onchange=e=>{S.auto=e.target.checked};
+const stepSaid=()=>{if(S.auto&&S.view==='assembly')say($('stxt').innerText)};
+['bPrev','bNext','bAll','bReset'].forEach(id=>$(id).addEventListener('click',stepSaid));
+function command(t){t=t.toLowerCase();const go=h=>{location.hash=h};
+ if(/next|forward|continue/.test(t)){go('assembly');S.step++;drawAssembly();stepSaid()}
+ else if(/back|previous/.test(t)){S.step--;drawAssembly();stepSaid()}
+ else if(/solution|solve|answer/.test(t)){go('assembly');S.step=99;drawAssembly();stepSaid()}
+ else if(/start over|reset|restart/.test(t)){S.step=0;drawAssembly();stepSaid()}
+ else if(/element/.test(t))go('element');else if(/assembl/.test(t))go('assembly');else if(/check|midas|compare/.test(t))go('check');else if(/guide|help|how/.test(t))go('guide');
+ else if(/stop|quiet/.test(t)){TTS&&TTS.cancel();return}
+ else if(/read|explain|what/.test(t)){readTab();return}
+ else{say('Sorry, I did not catch that. Say next, back, solution, or read.');return}
+ if(/read|explain/.test(t))setTimeout(readTab,150)}
+let rec=null;
+$('vaMic').onclick=()=>{if(!SR){$('vaSay').textContent='Voice commands need Chrome or Edge. Reading aloud still works.';return}
+ if(rec){rec.stop();return}
+ try{rec=new SR();rec.lang='en-US';rec.interimResults=false;rec.maxAlternatives=1;
+  rec.onstart=()=>{$('vaMic').classList.add('on');$('vaMic').textContent='Listening…'};
+  rec.onresult=e=>{const t=e.results[0][0].transcript;$('vaSay').textContent='You said: “'+t+'”';command(t)};
+  rec.onerror=e=>{$('vaSay').textContent=e.error==='not-allowed'||e.error==='service-not-allowed'?'Microphone access is blocked. Allow it in the browser, or open the GitHub Pages version.':'Did not hear anything. Try again.'};
+  rec.onend=()=>{rec=null;$('vaMic').classList.remove('on');$('vaMic').textContent='Speak a command'};rec.start()}catch(e){rec=null;$('vaSay').textContent='Voice commands are not available here.'}};
+
+function start(d){if(d&&d.M){S={...S,...d}}ELF.forEach(k=>{if(S.el[k]!=null)$(k).value=S.el[k]});$('vaAuto').checked=!!S.auto;show()}
 window.claude?.hot?.snapshot?.(()=>JSON.parse(JSON.stringify(S)));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
